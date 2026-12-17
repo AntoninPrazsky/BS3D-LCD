@@ -231,7 +231,7 @@ class DirectorTest(unittest.TestCase):
         self.assertTrue(self.director.knock.on)
         self.assertEqual(self.director.frame(self.t)[0].getpixel((0, 10)), 255)     # its header, inverted
         levels = self.levels(11.0)
-        self.assertAlmostEqual(min(levels), 0.9, places=2)
+        self.assertAlmostEqual(min(levels), self.director.knock.low, places=2)
         self.assertEqual(max(levels), 1.0)
         self.assertIsInstance(self.shown(), NotePage)   # it stays until acknowledged
 

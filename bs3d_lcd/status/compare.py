@@ -16,11 +16,13 @@ SLIDES = (("smootherstep", 1.0), ("smootherstep", 0.7), ("smootherstep", 1.3),
 # (shape, depth, period in s): the level swings between 1 - depth and 1 + depth.
 SIRENS = (("siren", 0.15, 1.5), ("siren", 0.10, 1.5), ("siren", 0.20, 1.5),
           ("sine", 0.15, 1.5), ("siren", 0.15, 1.0), ("siren", 0.15, 2.0))
-# (depth, period in s): two dips down to 1 - depth, every period. The first is the proposal of #8.
-NOTES = ((0.10, 4.0), (0.07, 4.0), (0.15, 4.0), (0.10, 3.0), (0.10, 6.0))
+# (depth, dip in s, period in s): two dips down to 1 - depth, every period. The first is
+# the default since the owner found #8's 0.10 0.25 s every 4 s too faint (2026-12-17).
+NOTES = ((0.18, 0.8, 4.0), (0.14, 0.8, 4.0), (0.22, 0.8, 4.0), (0.18, 0.5, 4.0),
+         (0.18, 1.2, 5.0))
 CREDITS = (8, 6, 10, 12)        # px/s; faster ones blur on the slow liquid crystal
 
-HOLD = {"slide": None, "siren": 6.0, "note": 12.0, "credits": 15.0}
+HOLD = {"slide": None, "siren": 6.0, "note": None, "credits": 15.0}
 PAGE_TIME = 2.0                 # between the pushes of compare slide
 
 
@@ -47,14 +49,17 @@ def settings(what, values=None):
                 return Director(ui, source.state, [ServerPage(ui)], siren=siren, label=label)
             out.append((f"{shape} {depth:g} {period:g}s", make, None))
     elif what == "note":
-        notes = NOTES if not values else [(v, 4.0) for v in values]
-        for depth, period in notes:
-            def make(label, depth=depth, period=period):
+        default = Knock()
+        notes = NOTES if not values else [(v, default.dip, default.period) for v in values]
+        for depth, dip, period in notes:
+            def make(label, depth=depth, dip=dip, period=period):
                 source = DemoSource(script=False)
                 # Nothing acknowledged: the demo's notes all knock
-                return Director(ui, source.state, [ServerPage(ui)], knock=Knock(1 - depth, period=period),
+                return Director(ui, source.state, [ServerPage(ui)],
+                                knock=Knock(1 - depth, dip=dip, period=period),
                                 seen=Seen(at=0.0), label=label)
-            out.append((f"{depth:g} every {period:g}s", make, None))
+            # Three knocks of each
+            out.append((f"{depth:g} {dip:g}s every {period:g}s", make, 3 * period))
     elif what == "credits":
         for speed in values or CREDITS:
             def make(label, speed=speed):

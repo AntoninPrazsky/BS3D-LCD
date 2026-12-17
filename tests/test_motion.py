@@ -101,25 +101,36 @@ class KnockTest(unittest.TestCase):
         return sum(1 for a, b in zip(levels, levels[1:]) if a == 1.0 and b < 1.0)
 
     def test_two_dips_then_still_every_period(self):
-        knock = Knock(0.9, dip=0.25, gap=0.15, dips=2, period=4.0)
+        knock = Knock(0.82, dip=0.8, gap=0.3, dips=2, period=4.0)
         self.assertEqual(knock.level(0.0), 1.0)
         knock.start(0.0)
         levels = self.levels(knock, 0.0, 12.0)
         self.assertEqual(self.dips([1.0] + levels), 6)
-        self.assertAlmostEqual(min(levels), 0.9, places=3)
+        self.assertAlmostEqual(min(levels), 0.82, places=6)
         self.assertEqual(max(levels), 1.0)
-        self.assertEqual(set(self.levels(knock, 0.65, 3.99)), {1.0})     # still after the second dip
-        self.assertLess(knock.level(4.125), 0.95)                        # and again
+        self.assertEqual(set(self.levels(knock, 1.91, 3.99)), {1.0})     # still after the second dip
+        self.assertAlmostEqual(knock.level(4.4), 0.82, places=6)         # and again
+
+    def test_each_dip_holds_its_bottom_for_a_third_of_it(self):
+        knock = Knock(0.82, dip=0.9, gap=0.3, dips=2, period=4.0)
+        knock.start(0.0)
+        for start in (0.0, 1.2):
+            bottom = self.levels(knock, start + 0.3, start + 0.6)
+            self.assertEqual(set(round(level, 9) for level in bottom), {0.82})
+            self.assertGreater(knock.level(start + 0.29), 0.82)
+            self.assertGreater(knock.level(start + 0.61), 0.82)
 
     def test_never_jumps_and_a_dip_under_way_is_finished(self):
         knock = Knock()
         knock.start(1.0)
-        knock.stop(1.1)                     # in the middle of the first dip
+        knock.stop(1.1)                     # in the first third of the first dip
+        end = 1.0 + knock.dip
         levels = self.levels(knock, 0.0, 3.0)
         self.assertLess(max(abs(b - a) for a, b in zip(levels, levels[1:])), 0.01)
-        self.assertLess(knock.level(1.2), 1.0)
-        self.assertEqual(knock.level(1.26), 1.0)
-        self.assertEqual(set(self.levels(knock, 1.26, 6.0)), {1.0})    # no second dip
+        self.assertAlmostEqual(knock.level(1.0 + knock.dip / 2), knock.low, places=6)   # it goes on down
+        self.assertLess(knock.level(end - 0.01), 1.0)
+        self.assertEqual(knock.level(end + 0.001), 1.0)
+        self.assertEqual(set(self.levels(knock, end + 0.001, 6.0)), {1.0})   # no second dip
 
     def test_refuses_what_is_no_knock(self):
         with self.assertRaises(ValueError):

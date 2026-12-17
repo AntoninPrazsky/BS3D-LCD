@@ -148,8 +148,12 @@ def parsers():
                    help="one swing of the siren (default 1.5)")
     g.add_argument("--siren-shape", default="siren", choices=("siren", "sine"),
                    help="siren: quick rise, slow fall (default); sine: even")
-    g.add_argument("--note-depth", type=float, default=0.10, metavar="DEPTH",
-                   help="a new note knocks: two dips down to 1 - DEPTH (default 0.10)")
+    g.add_argument("--note-depth", type=float, default=0.18, metavar="DEPTH",
+                   help="a new note knocks: two dips that lighten the panel down to "
+                        "1 - DEPTH (default 0.18)")
+    g.add_argument("--note-dip", type=float, default=0.8, metavar="SECONDS",
+                   help="one dip of the knock, a third of it held at the bottom "
+                        "(default 0.8)")
     g.add_argument("--note-period", type=float, default=4.0, metavar="SECONDS",
                    help="the knock comes again after this (default 4)")
     g.add_argument("--button", type=button_line, default=26, metavar="GPIO",
@@ -177,7 +181,8 @@ def parsers():
                         "siren: the alarm; note: the knock for a new note; credits: the speed of "
                         "the Top players roll")
     c.add_argument("--hold", type=float, default=None,
-                   help="seconds per value (default 6; slide: three pushes; credits: 15)")
+                   help="seconds per value (default 6; slide: three pushes; note: three "
+                        "knocks; credits: 15)")
     c.add_argument("--values", type=lambda v: [float(x) for x in v.split(",")],
                    metavar="A,B,...", help="values instead of the built-in ones (slide: "
                                            "lengths; siren and note: depths; credits: speeds)")
@@ -293,7 +298,8 @@ def run_status(lcd, panel, args, settings=None):
                         siren=Siren(1 - args.siren, 1 + args.siren, args.siren_period,
                                     args.siren_shape),
                         tracker=PressTracker(args.short_press, args.long_press), logo=logo,
-                        knock=Knock(1 - args.note_depth, period=args.note_period),
+                        knock=Knock(1 - args.note_depth, dip=args.note_dip,
+                                    period=args.note_period),
                         # Under systemd the newest note acknowledged outlives a restart (#8)
                         seen=Seen(None if demo else path_from_environment(),
                                   log=lambda line: print(line, flush=True)))

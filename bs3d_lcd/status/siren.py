@@ -1,5 +1,6 @@
 """The alarm: the whole panel pulses by swinging its drive voltage V0 (#3); and the
-signal for a new note, which knocks rather than wails (#8)."""
+signal for a new note, which knocks rather than wails and lightens the panel
+rather than darkening it (#8)."""
 
 import math
 
@@ -69,16 +70,26 @@ class Siren:
 
 
 class Knock:
-    """The V0 level while a note is unacknowledged (#8): ``dips`` short dips down to
+    """The V0 level while a note is unacknowledged (#8): ``dips`` dips down to
     ``low``, then still, every ``period`` s.
 
-    It is the siren's mechanism, but a knock rather than a swing, so it reaches
-    across the room without passing for an error. Each dip is half a sine, so it
+    It is the siren's mechanism turned the other way: the siren darkens the whole
+    panel, the knock lightens it, so it reaches across the room without passing
+    for an error. Each dip takes ``dip`` s: it eases down in the first third,
+    holds the bottom through the second and eases back up in the last, so it
     leaves 1.0 and comes back without a jump, and a dip under way when it stops
     is finished. ``level(now)`` is 1.0 while it is silent.
+
+    The first knock was two half sines of 0.25 s down to 0.9: they touched their
+    bottom for an instant, 0.9 is only where lit pixels begin to fade
+    (``ST7565.set_level``), and on the panel it was a faint double flicker
+    (2026-12-17). So a dip is now long and holds its bottom, which gives the slow
+    liquid crystal time to follow, and goes down to 0.82, near where the lit
+    pixels are gone (the simulation's ``screenshots.at_level`` puts that at
+    0.8): the picture fades almost to the bare panel and comes back.
     """
 
-    def __init__(self, low=0.9, dip=0.25, gap=0.15, dips=2, period=4.0):
+    def __init__(self, low=0.82, dip=0.8, gap=0.3, dips=2, period=4.0):
         if not 0 < low <= 1.0:
             raise ValueError(f"a knock dips below 1.0, got {low}")
         if dips * (dip + gap) > period:
@@ -94,7 +105,8 @@ class Knock:
         for k in range(self.dips):
             start = k * (self.dip + self.gap)
             if start <= p < start + self.dip:
-                return math.sin(math.pi * (p - start) / self.dip)
+                u = (p - start) / self.dip
+                return smoothstep(clamp01(3 * min(u, 1 - u)))
         return 0.0
 
     def _dip_end(self, now):
